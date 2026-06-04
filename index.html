@@ -483,6 +483,41 @@
             50% { opacity: 1; transform: scale(1.05);}
             100% { opacity: 0.3; transform: scale(1);}
         }
+        /* 音乐播放控制条样式 - 极简，置于底部 */
+        .music-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            background: rgba(0,0,0,0.75);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.2s ease;
+            font-size: 1.4rem;
+            color: #d4af37;
+        }
+        .music-control:active {
+            transform: scale(0.92);
+            background: #000;
+        }
+        .music-control.playing {
+            box-shadow: 0 0 10px rgba(212,175,55,0.6);
+        }
+        @keyframes musicPulse {
+            0% { box-shadow: 0 0 0 0 rgba(212,175,55,0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(212,175,55,0); }
+            100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); }
+        }
+        .music-control.playing {
+            animation: musicPulse 1.8s infinite;
+        }
     </style>
 </head>
 <body>
@@ -521,11 +556,14 @@
             <div style="font-size:0.7rem; color:#888;">— 兄弟，一辈子 —</div>
         </div>
     </div>
+    
+    <!-- 极简音乐播放控制按钮（仅在最终祝福页面显示/生效） -->
+    <div id="musicControlBtn" class="music-control" style="display: none;">🎵</div>
 </div>
 
 <script>
     (function() {
-        // ----------------------------- 地狱关卡 (新增3个：憋笑、吹牛、摇骰子，总共14关) -----------------------------
+        // ----------------------------- 地狱关卡 (14关) -----------------------------
         const levels = [
             { id:'click', title:'第一关 · 开箱暴击', desc:'箱子被胶水粘死，<strong>狂点50下</strong>！当年偷枇杷的手速呢？', type:'click', target:50, progressText:'已砸 {count}/{target} 次', successLine:'手速还行，下一关更惨。' },
             { id:'reaction', title:'第二关 · 村口追杀', desc:'你爸追来了！按<strong>方向键</strong>躲开，错一次从头来。', type:'reaction', target:10, instructions:['上','下','左','右'], successLine:'跑得挺快，看来没少挨揍。' },
@@ -537,11 +575,8 @@
             { id:'hold', title:'第八关 · 村草定妆', desc:'露出你最痞的表情<strong>按压3秒</strong>，颜值认证。', type:'hold', duration:3000, successLine:'认证通过，均村第一痞帅。' },
             { id:'typing', title:'第九关 · 嘴炮王者', desc:'快速打出<strong>“魏总最帅”</strong>，计时开始！', type:'typing', target:'魏总最帅', successLine:'手速可以，嘴皮子更贱。' },
             { id:'redpacket', title:'第十关 · 生日红包陷阱', desc:'魏总生日，抽红包吧，看看你手气有多霉。', type:'redpacket', totalPackets:6, badCount:5, successLine:'恭喜欠下一屁股债。' },
-            // 新增坑关 憋笑挑战
             { id:'laugh', title:'第十一关 · 憋笑挑战', desc:'看下面这个表情 <strong>😆 忍住别笑！</strong> 保持严肃3秒，笑就重来。', type:'noLaugh', duration:3000, successLine:'居然忍住了？算你狠。' },
-            // 新增坑关 吹牛检测
             { id:'brag', title:'第十二关 · 吹牛检测', desc:'快速输入<strong>“我吹牛我认罪”</strong>，证明你没吹牛。', type:'bragInput', target:'我吹牛我认罪', successLine:'行，承认就好。' },
-            // 新增坑关 摇骰子比大小
             { id:'dice', title:'第十三关 · 骰子制裁', desc:'和兄弟比大小，<strong>摇出比4大的点数</strong>！否则重摇。', type:'dice', targetMin:5, successLine:'狗屎运，算你过关。' },
             { id:'candle', title:'第十四关 · 烛光制裁', desc:'🍰 生日蛋糕上的圣火！<strong>狂戳火焰30次</strong>，手速慢就会被妖风吹灭重来！', type:'candle', targetClicks:30, timeoutMs:800, successLine:'🌪️ 居然没被吹灭？算你命硬。' }
         ];
@@ -578,7 +613,76 @@
             });
         }
 
-        // ----- 逐字输出祝福内容 (点蜡烛触发，震撼生日效果) -----
+        // ----- 背景音乐模块（使用网易云外链，通过用户点击触发）-----
+        let bgmAudio = null;
+        let isMusicPlaying = false;
+        let musicTriggered = false;   // 防止重复初始化音乐
+
+        function initBackgroundMusic() {
+            if (bgmAudio) return;
+            // 使用网易云音乐外链标准格式，歌曲ID 1961271074 为《生日快乐（搞笑版）》
+            const musicUrl = 'https://music.163.com/song/media/outer/url?id=1961271074.mp3';
+            bgmAudio = new Audio(musicUrl);
+            bgmAudio.loop = true;      // 循环播放
+            bgmAudio.volume = 0.6;      // 音量适中，不突兀
+            
+            // 处理加载错误：网易云外链有时需要跨域或失效，提供备选提示或静默失败
+            bgmAudio.addEventListener('error', (e) => {
+                console.warn('背景音乐加载失败，可能外链受限，可换用其他直链');
+                // 静默失败，不影响体验
+            });
+        }
+
+        function playMusic() {
+            if (!bgmAudio) initBackgroundMusic();
+            if (bgmAudio && !isMusicPlaying) {
+                bgmAudio.play().then(() => {
+                    isMusicPlaying = true;
+                    const musicBtn = document.getElementById('musicControlBtn');
+                    if (musicBtn) {
+                        musicBtn.classList.add('playing');
+                        musicBtn.innerHTML = '🎵';
+                    }
+                }).catch(err => {
+                    console.warn('音乐播放被阻止，需要用户交互后继续', err);
+                    // 如果因为自动播放策略被拒绝，可以等待再次点击，不强求
+                });
+            }
+        }
+
+        function pauseMusic() {
+            if (bgmAudio && isMusicPlaying) {
+                bgmAudio.pause();
+                isMusicPlaying = false;
+                const musicBtn = document.getElementById('musicControlBtn');
+                if (musicBtn) {
+                    musicBtn.classList.remove('playing');
+                    musicBtn.innerHTML = '🎵';
+                }
+            }
+        }
+
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                pauseMusic();
+            } else {
+                playMusic();
+            }
+        }
+
+        // 绑定音乐控制按钮事件（仅在最终祝福页面有效）
+        function bindMusicControl() {
+            const musicBtn = document.getElementById('musicControlBtn');
+            if (musicBtn) {
+                musicBtn.style.display = 'flex';   // 显示音乐控制钮
+                musicBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    toggleMusic();
+                };
+            }
+        }
+
+        // ----- 逐字输出祝福内容 (点蜡烛触发，震撼生日效果 + 首次播放音乐)-----
         function setupFinalBlessing() {
             const trigger = document.getElementById('blessCandleTrigger');
             const box = document.getElementById('dynamicBlessBox');
@@ -590,6 +694,13 @@
             trigger.addEventListener('click', () => {
                 if (alreadyTyped) return;
                 alreadyTyped = true;
+                
+                // 首次点击蜡烛：初始化并播放生日背景音乐（有趣搞笑版）
+                if (!bgmAudio) initBackgroundMusic();
+                if (!isMusicPlaying) {
+                    playMusic();   // 用户主动点击触发，符合现代浏览器音频策略
+                }
+                
                 box.innerHTML = '';
                 box.classList.add('cursor-blink');
                 let index = 0;
@@ -610,11 +721,12 @@
             });
         }
 
-        // 关卡渲染
+        // ---------- 关卡渲染（完整保留14关玩法）----------
         function renderLevel(idx) {
             if(idx >= levels.length) {
                 showScreen(screenFinal);
                 setupFinalBlessing();
+                bindMusicControl();   // 展示音乐控制按钮，允许用户控制歌曲
                 return;
             }
             const level = levels[idx];
@@ -628,8 +740,7 @@
             const contentDiv = document.getElementById('level-content');
             const feedbackDiv = document.getElementById('level-feedback');
 
-            // ----- 原有玩法保留 + 新增玩法 -----
-            if(level.type === 'click') { /* 同之前 */ 
+            if(level.type === 'click') { 
                 let count=0;
                 const area = document.createElement('div'); area.className='click-area'; area.textContent='砸它';
                 const progText = document.createElement('div'); progText.style.cssText='color:#444; font-size:0.85rem; margin-top:8px;';
@@ -640,7 +751,7 @@
                 update();
                 area.addEventListener('click',()=>{ count++; update(); if(count>=level.target){ feedbackDiv.textContent=level.successLine; area.style.pointerEvents='none'; area.style.opacity='0.6'; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1000); } });
             } 
-            else if(level.type === 'reaction') { /* 保留原有 */
+            else if(level.type === 'reaction') { 
                 let remain = level.target;
                 const arrows = level.instructions;
                 const display = document.createElement('div'); display.style.cssText='font-size:2.8rem; font-weight:800; margin:15px 0;';
@@ -674,7 +785,7 @@
                     }
                 }
             }
-            else if(level.type === 'fish') { /* 保留原有 */
+            else if(level.type === 'fish') { 
                 let fishCount=0;
                 const area = document.createElement('div'); area.className='click-area'; area.style.position='relative'; area.style.overflow='hidden';
                 const bobber = document.createElement('div'); bobber.textContent='●'; bobber.style.cssText='font-size:2rem; position:absolute; transition:0.05s; pointer-events:none; color:#111;';
@@ -689,7 +800,7 @@
                     }
                 });
             }
-            else if(level.type === 'input') { /* 保留原有 */
+            else if(level.type === 'input') { 
                 const inp = document.createElement('input'); inp.className='input-field'; inp.placeholder='老实交代...';
                 const sub = document.createElement('button'); sub.className='btn'; sub.textContent='提交'; sub.style.marginTop='8px';
                 contentDiv.append(inp, sub);
@@ -699,7 +810,7 @@
                     else { feedbackDiv.textContent=level.successLine; inp.disabled=true; sub.disabled=true; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1100); }
                 });
             }
-            else if(level.type === 'shake') { /* 保留 */
+            else if(level.type === 'shake') { 
                 let shakeCount=0;
                 const display = document.createElement('div'); display.style.cssText='font-size:1rem; font-weight:600; background:#f5f5f5; padding:12px; border-radius:28px;';
                 display.textContent = `💢 摇动次数: 0 / ${level.target}`;
@@ -735,7 +846,7 @@
                 }
                 startBtn.addEventListener('click', startShake);
             }
-            else if(level.type === 'memory') { /* 保留原有 */ 
+            else if(level.type === 'memory') { 
                 const syms = ['◼','▲','●','★']; const selected = syms.slice(0, level.pairs*2);
                 let deck = [...selected, ...selected]; for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
                 const grid = document.createElement('div'); grid.className='grid-2col'; let cards=[], flipped=[], matched=0;
@@ -755,7 +866,7 @@
                 contentDiv.appendChild(grid);
                 setTimeout(()=>{ cards.forEach(c=>{ if(!c.dataset.matched) c.style.color='transparent'; }); },2000);
             }
-            else if(level.type === 'quiz') { /* 原有 */
+            else if(level.type === 'quiz') { 
                 level.options.forEach((opt,i)=>{
                     const b = document.createElement('button'); b.className='btn outline'; b.style.margin='6px'; b.textContent=opt;
                     b.addEventListener('click',()=>{
@@ -765,7 +876,7 @@
                     contentDiv.appendChild(b);
                 });
             }
-            else if(level.type === 'hold') { /* 原有 */
+            else if(level.type === 'hold') { 
                 const holdBtn = document.createElement('button'); holdBtn.className='btn danger'; holdBtn.textContent='按住3秒不松手';
                 const barDiv = document.createElement('div'); barDiv.className='progress-bar'; const fillDiv = document.createElement('div'); fillDiv.className='progress-fill'; barDiv.appendChild(fillDiv);
                 contentDiv.append(holdBtn, barDiv);
@@ -777,12 +888,12 @@
                 holdBtn.addEventListener('pointerup',()=>{ if(holding && fillDiv.style.width!=='100%') reset('松手了，重来！'); });
                 holdBtn.addEventListener('pointerleave',()=>{ if(holding && fillDiv.style.width!=='100%') reset('溜了？重新制裁！'); });
             }
-            else if(level.type === 'typing') { /* 原有 */
+            else if(level.type === 'typing') { 
                 const inp = document.createElement('input'); inp.className='input-field'; inp.placeholder='输入"魏总最帅"'; const timerSpan = document.createElement('div'); timerSpan.style.color='#555'; let startT=null;
                 contentDiv.append(inp, timerSpan);
                 inp.addEventListener('input',()=>{ if(!startT) startT=Date.now(); let sec=((Date.now()-startT)/1000).toFixed(1); timerSpan.textContent=`⌨️ 已用 ${sec} 秒`; if(inp.value.trim()===level.target){ feedbackDiv.textContent=level.successLine; inp.disabled=true; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1100); } });
             }
-            else if(level.type === 'redpacket') { /* 红包关卡保留并美化 */
+            else if(level.type === 'redpacket') { 
                 const total=level.totalPackets, goodIdx=Math.floor(Math.random()*total);
                 const grid=document.createElement('div'); grid.className='grid-3col'; let opened=0;
                 for(let i=0;i<total;i++){
@@ -807,7 +918,6 @@
                     showModal('📋 账单汇总',`你欠兄弟 <span style="color:#b91c1c;">${debt.toLocaleString()} 元</span><br>收入:0.01元<br>净亏 <strong>${(debt-0.01).toLocaleString()} 元</strong><br>生日快乐,记得转账。`,'咬牙继续',()=>{ currentLevel++; renderLevel(currentLevel); });
                 }
             }
-            // 新增: 憋笑挑战 (noLaugh)
             else if(level.type === 'noLaugh') {
                 const emojiDiv = document.createElement('div'); emojiDiv.className='emotion-area'; emojiDiv.textContent = '😆 哈哈哈哈 😆';
                 const holdBtn = document.createElement('button'); holdBtn.className='btn danger'; holdBtn.textContent='忍住别笑 (按住3秒)';
@@ -821,7 +931,6 @@
                 holdBtn.addEventListener('pointerup',()=>{ if(holding && fillDiv.style.width!=='100%') reset('你笑了! 重来'); });
                 holdBtn.addEventListener('pointerleave',()=>{ if(holding && fillDiv.style.width!=='100%') reset('别跑! 重来'); });
             }
-            // 新增: 吹牛检测
             else if(level.type === 'bragInput') {
                 const inp = document.createElement('input'); inp.className='input-field'; inp.placeholder='输入"我吹牛我认罪"';
                 const sub = document.createElement('button'); sub.className='btn'; sub.textContent='认罪';
@@ -833,7 +942,6 @@
                     } else { feedbackDiv.textContent='老实交代！重新输入'; inp.classList.add('shake'); setTimeout(()=>inp.classList.remove('shake'),500); }
                 });
             }
-            // 新增: 摇骰子比大小
             else if(level.type === 'dice') {
                 const diceDiv = document.createElement('div'); diceDiv.className='dice-area'; diceDiv.innerHTML = '<span>🎲</span><span id="diceValue">?</span>';
                 const rollBtn = document.createElement('button'); rollBtn.className='btn'; rollBtn.textContent='摇骰子';
@@ -849,7 +957,7 @@
                     } else { feedbackDiv.textContent = `点数${val}，小于${level.targetMin}，再摇！`; }
                 });
             }
-            else if(level.type === 'candle') { /* 最终蜡烛关保留 */
+            else if(level.type === 'candle') { 
                 let clicked = 0;
                 const target = level.targetClicks;
                 let timeoutId = null;
