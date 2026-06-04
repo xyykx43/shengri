@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>魏总 · 地狱制裁 | 生日快乐</title>
+    <style>
+        /* ---------- 纯粹黑白 · 终章有光 ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #ffffff;
+            font-family: 'PingFang SC', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 极细背景纹理 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background-image: linear-gradient(to right, #eef2f5 0.5px, transparent 0.5px),
+                              linear-gradient(to bottom, #eef2f5 0.5px, transparent 0.5px);
+            background-size: 24px 24px;
+            opacity: 0.6;
+            z-index: 0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 24px 18px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            position: relative;
+            z-index: 2;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            animation: fadeUp 0.35s ease;
+            gap: 28px;
+        }
+        .screen.active {
+            display: flex;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 宝箱 线条风格 */
+        .chest-trigger {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .chest-trigger:active { transform: scale(0.96); }
+        .chest-trigger.burst {
+            animation: chestSmash 0.6s forwards;
+            pointer-events: none;
+        }
+        @keyframes chestSmash {
+            0% { transform: scale(1); opacity: 1; filter: blur(0);}
+            40% { transform: scale(1.5); opacity: 0.8; filter: blur(2px);}
+            100% { transform: scale(3.2); opacity: 0; filter: blur(6px);}
+        }
+        .chest-icon {
+            width: 118px;
+            height: 118px;
+            stroke: #111;
+            stroke-width: 2.2;
+        }
+
+        /* 通用卡片 */
+        .card {
+            background: #ffffff;
+            border: 2px solid #111111;
+            border-radius: 32px;
+            padding: 32px 24px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            box-shadow: none;
+        }
+        .card-title {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #111;
+            letter-spacing: -0.2px;
+            line-height: 1.25;
+        }
+        .card-desc {
+            font-size: 0.95rem;
+            color: #2c2c2c;
+            line-height: 1.6;
+            font-weight: 450;
+        }
+        .card-desc strong {
+            color: #000;
+            font-weight: 700;
+        }
+
+        /* 按钮极简 */
+        .btn {
+            background: #111;
+            border: none;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 60px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.1s linear;
+            font-family: inherit;
+            min-width: 140px;
+        }
+        .btn:active {
+            background: #333;
+            transform: scale(0.97);
+        }
+        .btn.outline {
+            background: transparent;
+            border: 2px solid #111;
+            color: #111;
+        }
+        .btn.outline:active {
+            background: #f2f2f2;
+        }
+        .btn.danger {
+            background: #c53a1f;
+        }
+
+        .click-area {
+            width: 140px;
+            height: 140px;
+            border-radius: 999px;
+            background: #fff;
+            border: 2px dashed #aaa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .click-area:active {
+            background: #f5f5f5;
+            border-color: #111;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 5px;
+            background: #e6e6e6;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #111;
+            width: 0%;
+            transition: width 0.05s linear;
+        }
+
+        .input-field {
+            border: 2px solid #ddd;
+            border-radius: 60px;
+            padding: 14px 20px;
+            font-size: 1rem;
+            width: 100%;
+            text-align: center;
+            outline: none;
+            background: #fff;
+        }
+        .input-field:focus {
+            border-color: #111;
+        }
+
+        .shake {
+            animation: wrongShake 0.45s ease;
+        }
+        @keyframes wrongShake {
+            0%,100%{ transform: translateX(0);}
+            25%{ transform: translateX(-5px);}
+            75%{ transform: translateX(5px);}
+        }
+
+        .btn-arrow {
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            background: #fff;
+            border: 2px solid #ccc;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-arrow:active {
+            background: #eaeaea;
+            border-color: #111;
+        }
+
+        .toast {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #111;
+            color: white;
+            padding: 8px 22px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            z-index: 999;
+            animation: toastFade 2.2s forwards;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        @keyframes toastFade {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-8px);}
+            15% { opacity: 1; transform: translateX(-50%) translateY(0);}
+            85% { opacity: 1; transform: translateX(-50%) translateY(0);}
+            100% { opacity: 0; transform: translateX(-50%) translateY(-10px);}
+        }
+
+        /* 红包卡片 (加图标) */
+        .red-packet-card {
+            aspect-ratio: 3/4;
+            background: #ffffff;
+            border: 2px solid #111;
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            transition: 0.08s linear;
+            color: #111;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .red-packet-card:active {
+            transform: scale(0.94);
+            background: #f6f6f6;
+        }
+        .red-packet-card.opened-good {
+            background: #eef6ee;
+            border-color: #2e7d32;
+            color: #2e7d32;
+            pointer-events: none;
+        }
+        .red-packet-card.opened-bad {
+            background: #fce8e8;
+            border-color: #b91c1c;
+            color: #b91c1c;
+            pointer-events: none;
+        }
+        .grid-2col, .grid-3col {
+            display: grid;
+            gap: 14px;
+            width: 100%;
+        }
+        .grid-2col { grid-template-columns: 1fr 1fr; }
+        .grid-3col { grid-template-columns: 1fr 1fr 1fr; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.65);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s;
+        }
+        .modal-box {
+            background: white;
+            border: 2px solid #111;
+            border-radius: 32px;
+            padding: 32px 24px;
+            text-align: center;
+            max-width: 320px;
+            width: 85%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* 蜡烛关卡 */
+        .candle-stage {
+            background: #fafafa;
+            border-radius: 60px;
+            padding: 24px 12px;
+            text-align: center;
+            border: 2px solid #e2e2e2;
+        }
+        .cake-icon {
+            font-size: 3.8rem;
+            filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.05));
+        }
+        .flame-btn {
+            background: #fff2df;
+            border: 2px solid #111;
+            width: 110px;
+            height: 110px;
+            border-radius: 60px;
+            margin: 12px auto;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.2rem;
+            transition: 0.07s linear;
+        }
+        .flame-btn:active {
+            transform: scale(0.92);
+            background: #ffe2b5;
+        }
+        .wind-notice {
+            font-weight: 600;
+            color: #b1624b;
+        }
+
+        /* 新增 憋笑 & 吹牛 & 摇骰子 样式 */
+        .emotion-area {
+            font-size: 3rem;
+            margin: 10px 0;
+            padding: 16px;
+            background: #fff;
+            border-radius: 48px;
+            border: 2px dashed #aaa;
+        }
+        .dice-area {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+
+        /* ---------- 最终祝福 · 震撼生日效果（逐字输出 + 可点击蜡烛） ---------- */
+        .final-bless {
+            position: relative;
+            background: linear-gradient(145deg, #ffffff 0%, #fef9e6 100%);
+            border: none;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2), 0 0 0 1px rgba(0,0,0,0.05);
+            overflow: hidden;
+            transition: all 0.3s;
+            padding: 28px 20px;
+        }
+        .final-bless::before {
+            content: "✨";
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            font-size: 120px;
+            opacity: 0.05;
+            pointer-events: none;
+            transform: rotate(-15deg);
+        }
+        .final-bless::after {
+            content: "🎂";
+            position: absolute;
+            bottom: -30px;
+            right: -20px;
+            font-size: 110px;
+            opacity: 0.05;
+            pointer-events: none;
+            transform: rotate(8deg);
+        }
+        .clickable-candle {
+            background: #fff7e8;
+            width: 100px;
+            height: 100px;
+            border-radius: 60px;
+            margin: 8px auto 16px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid #d4af37;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+        }
+        .clickable-candle:active {
+            transform: scale(0.94);
+            background: #ffefcf;
+        }
+        .candle-emoji {
+            font-size: 3.6rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+        .bless-hint {
+            font-size: 0.8rem;
+            color: #b3933b;
+            letter-spacing: 1px;
+            margin-top: 4px;
+            margin-bottom: 12px;
+        }
+        .birthday-glow {
+            font-size: 2.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #000000 0%, #c9a84c 70%, #d4af37 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 12px rgba(201,168,76,0.2);
+            margin-top: 8px;
+        }
+        .final-message-box {
+            background: rgba(0,0,0,0.02);
+            border-radius: 28px;
+            padding: 20px 18px;
+            min-height: 300px;
+            width: 100%;
+            text-align: left;
+            font-size: 0.98rem;
+            line-height: 1.75;
+            color: #1a1a1a;
+            border-left: 5px solid #d4af37;
+            font-weight: 470;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .cursor-blink::after {
+            content: "▋";
+            animation: blink 0.9s infinite;
+            margin-left: 2px;
+            color: #c9a84c;
+        }
+        @keyframes blink {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .restart-btn {
+            background: #c9a84c;
+            color: #111;
+            font-weight: 700;
+            border: none;
+            box-shadow: 0 4px 12px rgba(201,168,76,0.4);
+        }
+        .restart-btn:active {
+            background: #b3933b;
+            transform: scale(0.97);
+        }
+        .confetti-icon {
+            font-size: 1.4rem;
+            letter-spacing: 6px;
+            animation: sparkle 1.8s infinite;
+        }
+        @keyframes sparkle {
+            0% { opacity: 0.3; transform: scale(1);}
+            50% { opacity: 1; transform: scale(1.05);}
+            100% { opacity: 0.3; transform: scale(1);}
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <!-- 开箱入口 -->
+    <div class="screen active" id="screen-chest">
+        <div class="chest-trigger" id="chestTrigger">
+            <svg class="chest-icon" viewBox="0 0 120 120" fill="none" stroke="currentColor">
+                <rect x="20" y="46" width="80" height="52" rx="6" fill="#fff" stroke="#111" stroke-width="2.5"/>
+                <rect x="16" y="36" width="88" height="16" rx="5" fill="#fff" stroke="#111" stroke-width="2.5"/>
+                <rect x="52" y="46" width="16" height="52" fill="#111"/>
+                <rect x="20" y="66" width="80" height="7" fill="#111"/>
+                <circle cx="60" cy="28" r="9" fill="#fff" stroke="#111" stroke-width="2.5"/>
+                <circle cx="60" cy="28" r="3" fill="#111"/>
+            </svg>
+        </div>
+        <p style="color:#2c2c2c; font-size:0.8rem; letter-spacing: 1.5px;">⚡ 砸碎宝箱 · 接受制裁 ⚡</p>
+    </div>
+
+    <!-- 动态关卡容器 -->
+    <div class="screen" id="screen-level"></div>
+
+    <!-- 最终祝福 · 震撼生日效果（点蜡烛逐字输出） -->
+    <div class="screen" id="screen-final">
+        <div class="card final-bless">
+            <div class="confetti-icon">🎉 ✨ 🎂 🎁 ✨ 🎉</div>
+            <div class="clickable-candle" id="blessCandleTrigger">
+                <span class="candle-emoji">🕯️🎂</span>
+            </div>
+            <div class="bless-hint">✨ 点击蜡烛，接收兄弟的心里话 ✨</div>
+            <div class="birthday-glow">生 日 快 乐</div>
+            <div class="final-message-box" id="dynamicBlessBox">
+                <span style="color:#aaa;">💡 戳一下上面的蜡烛，有惊喜...</span>
+            </div>
+            <button class="btn restart-btn" onclick="location.reload()">⚔️ 再被制裁一次 ⚔️</button>
+            <div style="font-size:0.7rem; color:#888;">— 兄弟，一辈子 —</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ----------------------------- 地狱关卡 (新增3个：憋笑、吹牛、摇骰子，总共14关) -----------------------------
+        const levels = [
+            { id:'click', title:'第一关 · 开箱暴击', desc:'箱子被胶水粘死，<strong>狂点50下</strong>！当年偷枇杷的手速呢？', type:'click', target:50, progressText:'已砸 {count}/{target} 次', successLine:'手速还行，下一关更惨。' },
+            { id:'reaction', title:'第二关 · 村口追杀', desc:'你爸追来了！按<strong>方向键</strong>躲开，错一次从头来。', type:'reaction', target:10, instructions:['上','下','左','右'], successLine:'跑得挺快，看来没少挨揍。' },
+            { id:'fish', title:'第三关 · 钓鱼佬诅咒', desc:'浮漂疯了，<strong>戳中它7次</strong>（反正你也钓不到鱼）。', type:'fish', target:7, successLine:'恭喜！钓上一只破鞋。' },
+            { id:'girlfriend', title:'第四关 · 情感拷问', desc:'输入<strong>你女朋友名字</strong>。别说没有，我都替你愁。', type:'input', validation:val=>{ if(!val.trim()) return '真没有？活该被兄弟笑。'; if(val.trim().length<2) return '就一个字？太假了。'; return null; }, successLine:'行吧，就当你有过。' },
+            { id:'shake', title:'第五关 · 摇断麒麟臂', desc:'像疯狗一样<strong>狂摇手机600下</strong>！摇不完别想过。', type:'shake', target:600, successLine:'手没断？算你狠。' },
+            { id:'memory', title:'第六关 · 村口失忆', desc:'记住下面<strong>两对相同的牌</strong>，3秒后翻开它们。', type:'memory', pairs:2, successLine:'记忆力不错，没被二狗子传染。' },
+            { id:'quiz', title:'第七关 · 黑历史爆破', desc:'初中那次谁把鞭炮扔进了女厕所？', type:'quiz', options:['魏总','我','黑鬼','桥生'], correct:0, successLine:'承认就好，果然是你个缺德货。' },
+            { id:'hold', title:'第八关 · 村草定妆', desc:'露出你最痞的表情<strong>按压3秒</strong>，颜值认证。', type:'hold', duration:3000, successLine:'认证通过，均村第一痞帅。' },
+            { id:'typing', title:'第九关 · 嘴炮王者', desc:'快速打出<strong>“魏总最帅”</strong>，计时开始！', type:'typing', target:'魏总最帅', successLine:'手速可以，嘴皮子更贱。' },
+            { id:'redpacket', title:'第十关 · 生日红包陷阱', desc:'魏总生日，抽红包吧，看看你手气有多霉。', type:'redpacket', totalPackets:6, badCount:5, successLine:'恭喜欠下一屁股债。' },
+            // 新增坑关 憋笑挑战
+            { id:'laugh', title:'第十一关 · 憋笑挑战', desc:'看下面这个表情 <strong>😆 忍住别笑！</strong> 保持严肃3秒，笑就重来。', type:'noLaugh', duration:3000, successLine:'居然忍住了？算你狠。' },
+            // 新增坑关 吹牛检测
+            { id:'brag', title:'第十二关 · 吹牛检测', desc:'快速输入<strong>“我吹牛我认罪”</strong>，证明你没吹牛。', type:'bragInput', target:'我吹牛我认罪', successLine:'行，承认就好。' },
+            // 新增坑关 摇骰子比大小
+            { id:'dice', title:'第十三关 · 骰子制裁', desc:'和兄弟比大小，<strong>摇出比4大的点数</strong>！否则重摇。', type:'dice', targetMin:5, successLine:'狗屎运，算你过关。' },
+            { id:'candle', title:'第十四关 · 烛光制裁', desc:'🍰 生日蛋糕上的圣火！<strong>狂戳火焰30次</strong>，手速慢就会被妖风吹灭重来！', type:'candle', targetClicks:30, timeoutMs:800, successLine:'🌪️ 居然没被吹灭？算你命硬。' }
+        ];
+
+        let currentLevel = 0;
+        const screenChest = document.getElementById('screen-chest');
+        const screenLevel = document.getElementById('screen-level');
+        const screenFinal = document.getElementById('screen-final');
+        const chestTrigger = document.getElementById('chestTrigger');
+
+        function showScreen(screen) {
+            [screenChest, screenLevel, screenFinal].forEach(s => s.classList.remove('active'));
+            if (screen) screen.classList.add('active');
+        }
+
+        function toast(msg) {
+            let t = document.querySelector('.toast');
+            if(t) t.remove();
+            let div = document.createElement('div');
+            div.className = 'toast';
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 2200);
+        }
+
+        function showModal(title, message, btnText, callback) {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `<div class="modal-box"><div style="font-weight:800; font-size:1.3rem;">${title}</div><div style="color:#2c2c2c; line-height:1.5;">${message}</div><button class="btn" id="modalBtn">${btnText}</button></div>`;
+            document.body.appendChild(overlay);
+            document.getElementById('modalBtn').addEventListener('click', () => {
+                overlay.remove();
+                if(callback) callback();
+            });
+        }
+
+        // ----- 逐字输出祝福内容 (点蜡烛触发，震撼生日效果) -----
+        function setupFinalBlessing() {
+            const trigger = document.getElementById('blessCandleTrigger');
+            const box = document.getElementById('dynamicBlessBox');
+            if (!trigger || !box) return;
+            let alreadyTyped = false;
+            const yearsKnown = 8;  // 五年级到现在8年
+            const fullMessage = `兄弟，还记得不？五年级那会儿咱俩穿一条裤子，到现在都${yearsKnown}年了。\n\n你丫还是那副吊儿郎当的鸟样，嘴硬得像村口倔驴，但是——老子就认你这个兄弟。\n\n“别再想桃香姑了，忘了她吧。” 以后咱俩一起当快乐的屌丝，喝酒吹牛逼，谁也不嫌弃谁。\n\n🎂 魏总，19岁生日快乐！ 🎂\n新的一岁，发财发财发财，钓鱼继续别上鱼，脚踏的船都给老子稳住！\n\n这辈子，有你这个煞笔兄弟，值了。\n—— 你的死党 敬上 🔥`;
+
+            trigger.addEventListener('click', () => {
+                if (alreadyTyped) return;
+                alreadyTyped = true;
+                box.innerHTML = '';
+                box.classList.add('cursor-blink');
+                let index = 0;
+                function typeNext() {
+                    if (index < fullMessage.length) {
+                        box.innerHTML += fullMessage[index];
+                        index++;
+                        box.scrollTop = box.scrollHeight;
+                        setTimeout(typeNext, 45);
+                    } else {
+                        box.classList.remove('cursor-blink');
+                        box.style.backgroundColor = '#fffbf0';
+                        setTimeout(() => { box.style.backgroundColor = ''; }, 600);
+                    }
+                }
+                typeNext();
+                try { if (navigator.vibrate) navigator.vibrate(50); } catch(e) {}
+            });
+        }
+
+        // 关卡渲染
+        function renderLevel(idx) {
+            if(idx >= levels.length) {
+                showScreen(screenFinal);
+                setupFinalBlessing();
+                return;
+            }
+            const level = levels[idx];
+            screenLevel.innerHTML = '';
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<div class="card-title">${level.title}</div><div class="card-desc">${level.desc}</div><div id="level-content"></div><div id="level-feedback" style="font-size:0.9rem; font-weight:600; min-height:28px; color:#111;"></div>`;
+            screenLevel.appendChild(card);
+            showScreen(screenLevel);
+
+            const contentDiv = document.getElementById('level-content');
+            const feedbackDiv = document.getElementById('level-feedback');
+
+            // ----- 原有玩法保留 + 新增玩法 -----
+            if(level.type === 'click') { /* 同之前 */ 
+                let count=0;
+                const area = document.createElement('div'); area.className='click-area'; area.textContent='砸它';
+                const progText = document.createElement('div'); progText.style.cssText='color:#444; font-size:0.85rem; margin-top:8px;';
+                const bar = document.createElement('div'); bar.className='progress-bar';
+                const fill = document.createElement('div'); fill.className='progress-fill';
+                bar.appendChild(fill); contentDiv.append(area, progText, bar);
+                const update=()=>{ progText.textContent=`已砸 ${count}/${level.target} 次`; fill.style.width=(count/level.target*100)+'%'; };
+                update();
+                area.addEventListener('click',()=>{ count++; update(); if(count>=level.target){ feedbackDiv.textContent=level.successLine; area.style.pointerEvents='none'; area.style.opacity='0.6'; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1000); } });
+            } 
+            else if(level.type === 'reaction') { /* 保留原有 */
+                let remain = level.target;
+                const arrows = level.instructions;
+                const display = document.createElement('div'); display.style.cssText='font-size:2.8rem; font-weight:800; margin:15px 0;';
+                const btnGrid = document.createElement('div'); btnGrid.style.display='grid'; btnGrid.style.gridTemplateColumns='repeat(3,1fr)'; btnGrid.style.gap='14px'; btnGrid.style.width='100%';
+                arrows.forEach(dir=>{
+                    const b = document.createElement('div'); b.className='btn-arrow'; b.textContent = dir==='上'?'↑':dir==='下'?'↓':dir==='左'?'←':'→';
+                    b.addEventListener('click',()=>handleReaction(dir));
+                    btnGrid.appendChild(b);
+                });
+                contentDiv.append(display, btnGrid);
+                const failDiv = document.createElement('div'); failDiv.style.cssText='color:#c53a1f; margin-top:6px; font-size:0.85rem;';
+                contentDiv.appendChild(failDiv);
+                let currentArrow = null;
+                function pickRandom() { return arrows[Math.floor(Math.random()*arrows.length)]; }
+                function setNew() { currentArrow = pickRandom(); display.textContent = currentArrow; display.style.color='#111'; }
+                setNew();
+                function handleReaction(dir){
+                    if(dir===currentArrow){
+                        remain--;
+                        if(remain<=0){
+                            feedbackDiv.textContent=level.successLine;
+                            display.textContent='✔️'; display.style.color='#2e7d32';
+                            Array.from(btnGrid.children).forEach(b=>b.style.pointerEvents='none');
+                            setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1200);
+                        } else { setNew(); failDiv.textContent=''; }
+                    } else {
+                        failDiv.textContent='方向错了！重新开始！';
+                        remain = level.target; setNew();
+                        display.style.color='#c53a1f';
+                        setTimeout(()=>{ if(display) display.style.color='#111'; },600);
+                    }
+                }
+            }
+            else if(level.type === 'fish') { /* 保留原有 */
+                let fishCount=0;
+                const area = document.createElement('div'); area.className='click-area'; area.style.position='relative'; area.style.overflow='hidden';
+                const bobber = document.createElement('div'); bobber.textContent='●'; bobber.style.cssText='font-size:2rem; position:absolute; transition:0.05s; pointer-events:none; color:#111;';
+                area.appendChild(bobber); const countSpan = document.createElement('div'); countSpan.style.marginTop='8px'; contentDiv.append(area, countSpan);
+                function move(){ const rect=area.getBoundingClientRect(); const maxX=Math.max(0,rect.width-40); const maxY=Math.max(0,rect.height-40); bobber.style.left=Math.random()*maxX+'px'; bobber.style.top=Math.random()*maxY+'px'; }
+                move(); const timer = setInterval(move,550);
+                area.addEventListener('click',(e)=>{
+                    const br=bobber.getBoundingClientRect(); const cx=br.left+br.width/2, cy=br.top+br.height/2;
+                    if(Math.hypot(e.clientX-cx, e.clientY-cy)<38){
+                        fishCount++; countSpan.textContent=`🎣 中了 ${fishCount}/${level.target}`;
+                        move(); if(fishCount>=level.target){ clearInterval(timer); feedbackDiv.textContent=level.successLine; area.style.pointerEvents='none'; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1100); }
+                    }
+                });
+            }
+            else if(level.type === 'input') { /* 保留原有 */
+                const inp = document.createElement('input'); inp.className='input-field'; inp.placeholder='老实交代...';
+                const sub = document.createElement('button'); sub.className='btn'; sub.textContent='提交'; sub.style.marginTop='8px';
+                contentDiv.append(inp, sub);
+                sub.addEventListener('click',()=>{
+                    const err = level.validation(inp.value);
+                    if(err){ feedbackDiv.textContent=err; inp.classList.add('shake'); setTimeout(()=>inp.classList.remove('shake'),500); }
+                    else { feedbackDiv.textContent=level.successLine; inp.disabled=true; sub.disabled=true; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1100); }
+                });
+            }
+            else if(level.type === 'shake') { /* 保留 */
+                let shakeCount=0;
+                const display = document.createElement('div'); display.style.cssText='font-size:1rem; font-weight:600; background:#f5f5f5; padding:12px; border-radius:28px;';
+                display.textContent = `💢 摇动次数: 0 / ${level.target}`;
+                const startBtn = document.createElement('button'); startBtn.className='btn'; startBtn.textContent='⚡ 开始摇到断手 ⚡';
+                contentDiv.append(display, startBtn);
+                function startShake(){
+                    startBtn.style.display='none';
+                    if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){
+                        DeviceMotionEvent.requestPermission().then(perm=>{ if(perm==='granted') initShake(); else toast('需要授权'); }).catch(()=>toast('授权摇一摇'));
+                    } else { initShake(); }
+                }
+                function initShake(){
+                    let lastX,lastY,lastZ;
+                    const handler = (e)=>{
+                        const acc = e.accelerationIncludingGravity;
+                        if(!acc) return;
+                        let {x,y,z}=acc;
+                        if(lastX!==undefined){
+                            let delta = Math.abs(x-lastX)+Math.abs(y-lastY)+Math.abs(z-lastZ);
+                            if(delta>14){
+                                shakeCount = Math.min(shakeCount+1, level.target);
+                                display.textContent = `💢 摇动次数: ${shakeCount} / ${level.target}`;
+                                if(shakeCount>=level.target){
+                                    window.removeEventListener('devicemotion', handler);
+                                    feedbackDiv.textContent = level.successLine;
+                                    setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1200);
+                                }
+                            }
+                        }
+                        lastX=x; lastY=y; lastZ=z;
+                    };
+                    window.addEventListener('devicemotion', handler);
+                }
+                startBtn.addEventListener('click', startShake);
+            }
+            else if(level.type === 'memory') { /* 保留原有 */ 
+                const syms = ['◼','▲','●','★']; const selected = syms.slice(0, level.pairs*2);
+                let deck = [...selected, ...selected]; for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
+                const grid = document.createElement('div'); grid.className='grid-2col'; let cards=[], flipped=[], matched=0;
+                deck.forEach((sym,i)=>{
+                    const card=document.createElement('div'); card.style.cssText='aspect-ratio:1; background:#fff; border:2px solid #ddd; border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:2rem; color:transparent; cursor:pointer;';
+                    card.textContent=sym; card.dataset.sym=sym; card.addEventListener('click',()=>{
+                        if(flipped.length===2 || card.style.color!=='transparent' || card.dataset.matched) return;
+                        card.style.color='#111'; flipped.push(card);
+                        if(flipped.length===2){
+                            let [a,b]=flipped;
+                            if(a.dataset.sym===b.dataset.sym){ a.dataset.matched=b.dataset.matched=true; matched+=2; flipped=[]; if(matched===deck.length){ feedbackDiv.textContent=level.successLine; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1200); } }
+                            else { setTimeout(()=>{ a.style.color='transparent'; b.style.color='transparent'; flipped=[]; },700); }
+                        }
+                    });
+                    grid.appendChild(card); cards.push(card);
+                });
+                contentDiv.appendChild(grid);
+                setTimeout(()=>{ cards.forEach(c=>{ if(!c.dataset.matched) c.style.color='transparent'; }); },2000);
+            }
+            else if(level.type === 'quiz') { /* 原有 */
+                level.options.forEach((opt,i)=>{
+                    const b = document.createElement('button'); b.className='btn outline'; b.style.margin='6px'; b.textContent=opt;
+                    b.addEventListener('click',()=>{
+                        if(i===level.correct){ feedbackDiv.textContent=level.successLine; Array.from(contentDiv.children).forEach(btn=>btn.disabled=true); setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1000); }
+                        else feedbackDiv.textContent='❌ 想赖账？再选！';
+                    });
+                    contentDiv.appendChild(b);
+                });
+            }
+            else if(level.type === 'hold') { /* 原有 */
+                const holdBtn = document.createElement('button'); holdBtn.className='btn danger'; holdBtn.textContent='按住3秒不松手';
+                const barDiv = document.createElement('div'); barDiv.className='progress-bar'; const fillDiv = document.createElement('div'); fillDiv.className='progress-fill'; barDiv.appendChild(fillDiv);
+                contentDiv.append(holdBtn, barDiv);
+                let timer, start, holding=false;
+                const reset = (msg)=>{ if(holding && fillDiv.style.width!=='100%'){ clearInterval(timer); holding=false; holdBtn.textContent='按住保持'; fillDiv.style.width='0%'; if(msg) feedbackDiv.textContent=msg; } };
+                holdBtn.addEventListener('pointerdown',(e)=>{ e.preventDefault(); if(holding) return; start=Date.now(); holding=true; holdBtn.textContent='坚持住...痞气爆发！';
+                    timer = setInterval(()=>{ let percent = Math.min(((Date.now()-start)/level.duration)*100,100); fillDiv.style.width=percent+'%'; if(percent>=100){ clearInterval(timer); feedbackDiv.textContent=level.successLine; holdBtn.textContent='认证通过'; holdBtn.style.pointerEvents='none'; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1000); } },30);
+                });
+                holdBtn.addEventListener('pointerup',()=>{ if(holding && fillDiv.style.width!=='100%') reset('松手了，重来！'); });
+                holdBtn.addEventListener('pointerleave',()=>{ if(holding && fillDiv.style.width!=='100%') reset('溜了？重新制裁！'); });
+            }
+            else if(level.type === 'typing') { /* 原有 */
+                const inp = document.createElement('input'); inp.className='input-field'; inp.placeholder='输入"魏总最帅"'; const timerSpan = document.createElement('div'); timerSpan.style.color='#555'; let startT=null;
+                contentDiv.append(inp, timerSpan);
+                inp.addEventListener('input',()=>{ if(!startT) startT=Date.now(); let sec=((Date.now()-startT)/1000).toFixed(1); timerSpan.textContent=`⌨️ 已用 ${sec} 秒`; if(inp.value.trim()===level.target){ feedbackDiv.textContent=level.successLine; inp.disabled=true; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1100); } });
+            }
+            else if(level.type === 'redpacket') { /* 红包关卡保留并美化 */
+                const total=level.totalPackets, goodIdx=Math.floor(Math.random()*total);
+                const grid=document.createElement('div'); grid.className='grid-3col'; let opened=0;
+                for(let i=0;i<total;i++){
+                    const p=document.createElement('div'); p.className='red-packet-card'; p.innerHTML=`<div>🧧</div><div style="font-size:1rem;">红包</div>`;
+                    p.addEventListener('click',()=>{
+                        if(p.classList.contains('opened-good')||p.classList.contains('opened-bad')) return;
+                        opened++;
+                        if(i===goodIdx){
+                            p.classList.add('opened-good'); p.innerHTML='<div>💰</div><div>¥0.01</div>';
+                            showModal('🎉 恭喜发财','你抽到<strong>0.01元</strong>！其他红包全是欠条...','含泪继续',()=>{ if(opened===total) finishPack(); });
+                        } else {
+                            p.classList.add('opened-bad'); p.innerHTML='<div>💸</div><div>欠条520万</div>';
+                            showModal('💀 兄弟债','转账<strong>520万元</strong>给魏总！立即生效，概不赊账。','我认栽',()=>{ if(opened===total) finishPack(); });
+                        }
+                    });
+                    grid.appendChild(p);
+                }
+                contentDiv.appendChild(grid);
+                function finishPack(){
+                    feedbackDiv.textContent=level.successLine;
+                    const debt = (level.badCount)*5200000;
+                    showModal('📋 账单汇总',`你欠兄弟 <span style="color:#b91c1c;">${debt.toLocaleString()} 元</span><br>收入:0.01元<br>净亏 <strong>${(debt-0.01).toLocaleString()} 元</strong><br>生日快乐,记得转账。`,'咬牙继续',()=>{ currentLevel++; renderLevel(currentLevel); });
+                }
+            }
+            // 新增: 憋笑挑战 (noLaugh)
+            else if(level.type === 'noLaugh') {
+                const emojiDiv = document.createElement('div'); emojiDiv.className='emotion-area'; emojiDiv.textContent = '😆 哈哈哈哈 😆';
+                const holdBtn = document.createElement('button'); holdBtn.className='btn danger'; holdBtn.textContent='忍住别笑 (按住3秒)';
+                const barDiv = document.createElement('div'); barDiv.className='progress-bar'; const fillDiv = document.createElement('div'); fillDiv.className='progress-fill'; barDiv.appendChild(fillDiv);
+                contentDiv.append(emojiDiv, holdBtn, barDiv);
+                let timer, start, holding=false;
+                const reset = (msg)=>{ if(holding && fillDiv.style.width!=='100%'){ clearInterval(timer); holding=false; holdBtn.textContent='忍住别笑 (按住3秒)'; fillDiv.style.width='0%'; if(msg) feedbackDiv.textContent=msg; } };
+                holdBtn.addEventListener('pointerdown',(e)=>{ e.preventDefault(); if(holding) return; start=Date.now(); holding=true; holdBtn.textContent='憋住!!!';
+                    timer = setInterval(()=>{ let percent = Math.min(((Date.now()-start)/level.duration)*100,100); fillDiv.style.width=percent+'%'; if(percent>=100){ clearInterval(timer); feedbackDiv.textContent=level.successLine; holdBtn.textContent='过关'; holdBtn.style.pointerEvents='none'; setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1000); } },30);
+                });
+                holdBtn.addEventListener('pointerup',()=>{ if(holding && fillDiv.style.width!=='100%') reset('你笑了! 重来'); });
+                holdBtn.addEventListener('pointerleave',()=>{ if(holding && fillDiv.style.width!=='100%') reset('别跑! 重来'); });
+            }
+            // 新增: 吹牛检测
+            else if(level.type === 'bragInput') {
+                const inp = document.createElement('input'); inp.className='input-field'; inp.placeholder='输入"我吹牛我认罪"';
+                const sub = document.createElement('button'); sub.className='btn'; sub.textContent='认罪';
+                contentDiv.append(inp, sub);
+                sub.addEventListener('click',()=>{
+                    if(inp.value.trim() === level.target){
+                        feedbackDiv.textContent=level.successLine; inp.disabled=true; sub.disabled=true;
+                        setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1000);
+                    } else { feedbackDiv.textContent='老实交代！重新输入'; inp.classList.add('shake'); setTimeout(()=>inp.classList.remove('shake'),500); }
+                });
+            }
+            // 新增: 摇骰子比大小
+            else if(level.type === 'dice') {
+                const diceDiv = document.createElement('div'); diceDiv.className='dice-area'; diceDiv.innerHTML = '<span>🎲</span><span id="diceValue">?</span>';
+                const rollBtn = document.createElement('button'); rollBtn.className='btn'; rollBtn.textContent='摇骰子';
+                contentDiv.append(diceDiv, rollBtn);
+                rollBtn.addEventListener('click',()=>{
+                    const val = Math.floor(Math.random()*6)+1;
+                    const diceSpan = document.getElementById('diceValue');
+                    if(diceSpan) diceSpan.textContent = val;
+                    if(val >= level.targetMin){
+                        feedbackDiv.textContent = level.successLine;
+                        rollBtn.disabled = true;
+                        setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); },1200);
+                    } else { feedbackDiv.textContent = `点数${val}，小于${level.targetMin}，再摇！`; }
+                });
+            }
+            else if(level.type === 'candle') { /* 最终蜡烛关保留 */
+                let clicked = 0;
+                const target = level.targetClicks;
+                let timeoutId = null;
+                const container = document.createElement('div'); container.className='cake-wrapper';
+                container.innerHTML = `<div class="candle-stage"><div class="cake-icon">🎂✨</div><div id="flameCore" class="flame-btn">🔥</div><div id="candleProgress" style="margin-top:16px; font-weight:600;">🔥 点火进度: 0 / ${target}</div><div id="windMsg" class="wind-notice" style="margin-top:12px;"></div></div>`;
+                contentDiv.appendChild(container);
+                const flameDiv = document.getElementById('flameCore');
+                const progSpan = document.getElementById('candleProgress');
+                const windMsg = document.getElementById('windMsg');
+                let active = true;
+                function resetCandle(reason){
+                    if(!active) return;
+                    clicked = 0;
+                    if(timeoutId) clearTimeout(timeoutId);
+                    progSpan.innerHTML = `💨 ${reason} 蜡烛灭了！ 重新点火: 0 / ${target}`;
+                    windMsg.textContent = `🌬️ 一阵妖风！${reason}，从头点！`;
+                    if(flameDiv) flameDiv.style.background = '#f0f0f0';
+                    setTimeout(()=>{ if(windMsg) windMsg.textContent = '⚡ 快戳！慢了又会被吹灭！'; },800);
+                    setNewTimeout();
+                }
+                function setNewTimeout(){
+                    if(timeoutId) clearTimeout(timeoutId);
+                    if(!active) return;
+                    timeoutId = setTimeout(()=>{ if(clicked < target && active) resetCandle('手速太慢'); }, level.timeoutMs);
+                }
+                function addClick(){
+                    if(!active) return;
+                    if(clicked >= target) return;
+                    clicked++;
+                    progSpan.innerHTML = `🔥 火焰燃烧: ${clicked} / ${target}`;
+                    if(flameDiv) flameDiv.style.background = '#fff2df';
+                    setNewTimeout();
+                    if(clicked >= target){
+                        if(timeoutId) clearTimeout(timeoutId);
+                        active = false;
+                        progSpan.innerHTML = '✨ 蛋糕祝寿！火焰永燃 ✨';
+                        feedbackDiv.textContent = level.successLine;
+                        if(flameDiv) flameDiv.style.background = '#ffdd99';
+                        setTimeout(()=>{ currentLevel++; renderLevel(currentLevel); }, 1300);
+                    }
+                }
+                flameDiv.addEventListener('click', addClick);
+                setNewTimeout();
+            }
+        }
+
+        chestTrigger.addEventListener('click', () => {
+            chestTrigger.classList.add('burst');
+            setTimeout(() => {
+                currentLevel = 0;
+                renderLevel(0);
+            }, 650);
+        });
+
+        showScreen(screenChest);
+    })();
+</script>
+</body>
+</html>
